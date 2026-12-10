@@ -1,0 +1,13 @@
+{
+  "dataset": "hsod-bit-v2",
+  "data_root": "../datasets/HSODBIT-V2",
+  "work_dir": "../runs/hsod-bit-v2",
+  "pretrained_dir": "../weights/pretrained",
+  "sam3_weights": "../weights/sam3.pt",
+  "rgb_checkpoint": "../weights/hsod-bit-v2/sam3_unet_rgb.pt",
+  "predictor_checkpoint": "../weights/hsod-bit-v2/adahss_predictor.pt",
+  "policy_checkpoint": "../weights/hsod-bit-v2/adahss_policy.pt",
+  "intensity_scale": 0.07025146484375,
+  "full_spectrum_precision": "fp32",
+  "full_spectrum_tf32": true
+}

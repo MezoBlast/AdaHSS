@@ -1,0 +1,92 @@
+--- a/mmseg/models/backbones/adapter_modules_dino.py
++++ b/mmseg/models/backbones/adapter_modules_dino.py
+@@ -32,19 +32,19 @@
+     bs, c, h, w = x.shape
+     spatial_shapes = torch.as_tensor([(h // 8, w // 8),
+                                       (h // 16, w // 16),
+-                                      (h // 32, w // 32)],
++                                      ((h + 31) // 32, (w + 31) // 32)],
+                                      dtype=torch.long, device=x.device)
+     level_start_index = torch.cat((spatial_shapes.new_zeros(
+         (1,)), spatial_shapes.prod(1).cumsum(0)[:-1]))
+-    reference_points = get_reference_points([(h // 14, w // 14)], x.device)
++    reference_points = get_reference_points([((h + 13) // 14, (w + 13) // 14)], x.device)
+     deform_inputs1 = [reference_points, spatial_shapes, level_start_index]
+ 
+-    spatial_shapes = torch.as_tensor([(h // 14, w // 14)], dtype=torch.long, device=x.device)
++    spatial_shapes = torch.as_tensor([((h + 13) // 14, (w + 13) // 14)], dtype=torch.long, device=x.device)
+     level_start_index = torch.cat((spatial_shapes.new_zeros(
+         (1,)), spatial_shapes.prod(1).cumsum(0)[:-1]))
+     reference_points = get_reference_points([(h // 8, w // 8),
+                                              (h // 16, w // 16),
+-                                             (h // 32, w // 32)], x.device)
++                                             ((h + 31) // 32, (w + 31) // 32)], x.device)
+     deform_inputs2 = [reference_points, spatial_shapes, level_start_index]
+ 
+     return deform_inputs1, deform_inputs2
+@@ -83,7 +83,7 @@
+         n = N // 21
+         x1 = x[:, 0:4*H*W, :].transpose(1, 2).view(B, C, H * 2, W * 2).contiguous()
+         x2 = x[:, 4*H*W:4*H*W + H*W, :].transpose(1, 2).view(B, C, H, W).contiguous()
+-        x3 = x[:, 4*H*W + H*W:, :].transpose(1, 2).view(B, C, H // 2, W // 2).contiguous()
++        x3 = x[:, 4*H*W + H*W:, :].transpose(1, 2).view(B, C, (H + 1) // 2, (W + 1) // 2).contiguous()
+         x1 = self.dwconv(x1).flatten(2).transpose(1, 2)
+         x2 = self.dwconv(x2).flatten(2).transpose(1, 2)
+         x3 = self.dwconv(x3).flatten(2).transpose(1, 2)
+--- a/mmseg/models/backbones/base/layers/patch_embed.py
++++ b/mmseg/models/backbones/base/layers/patch_embed.py
+@@ -64,10 +64,9 @@
+         _, _, H, W = x.shape
+         patch_H, patch_W = self.patch_size
+ 
+-        assert H % patch_H == 0, \
+-            f"Input image height {H} is not a multiple of patch height {patch_H}"
+-        assert W % patch_W == 0, \
+-            f"Input image width {W} is not a multiple of patch width: {patch_W}"
++        # Complete boundary patches without resizing the scene or the kernel.
++        x = torch.nn.functional.pad(
++            x, (0, (-W) % patch_W, 0, (-H) % patch_H), mode='replicate')
+ 
+         x = self.proj(x)  # B C H W
+         H, W = x.size(2), x.size(3)
+--- a/mmseg/models/backbones/hsi_adapter_base.py
++++ b/mmseg/models/backbones/hsi_adapter_base.py
+@@ -246,6 +246,7 @@
+         return c2, c3, c4
+ 
+     def forward(self, x):
++        assert x.shape[-2] % 16 == 0 and x.shape[-1] % 16 == 0, 'Pad HSI-Adapter inputs to multiples of 16'
+         if self.use_ch_proj:
+             x = self.input_proj(x)
+         
+@@ -257,8 +258,8 @@
+ 
+         _, _, h, w = x.shape
+         x = self.patch_embed(x)
+-        W_vit = w // self.patch_size
+-        H_vit = h // self.patch_size
++        W_vit = (w + self.patch_size - 1) // self.patch_size
++        H_vit = (h + self.patch_size - 1) // self.patch_size
+         W_adapter = w // 16
+         H_adapter = h // 16
+         bs, n, dim = x.shape
+@@ -280,14 +281,15 @@
+ 
+         c2 = c2.transpose(1, 2).view(bs, dim, H_adapter * 2, W_adapter * 2).contiguous()
+         c3 = c3.transpose(1, 2).view(bs, dim, H_adapter, W_adapter).contiguous()
+-        c4 = c4.transpose(1, 2).view(bs, dim, H_adapter // 2, W_adapter // 2).contiguous()
++        c4 = c4.transpose(1, 2).view(bs, dim, (H_adapter + 1) // 2, (W_adapter + 1) // 2).contiguous()
+         c1 = self.up(c2) + c1
+ 
+         if self.add_vit_feature:
+             x1, x2, x3, x4 = outs
+-            x1 = F.interpolate(x1, scale_factor=4, mode='bilinear', align_corners=False)
+-            x2 = F.interpolate(x2, scale_factor=2, mode='bilinear', align_corners=False)
+-            x4 = F.interpolate(x4, scale_factor=0.5, mode='bilinear', align_corners=False)
++            x1 = F.interpolate(x1, size=c1.shape[-2:], mode='bilinear', align_corners=False)
++            x2 = F.interpolate(x2, size=c2.shape[-2:], mode='bilinear', align_corners=False)
++            x3 = F.interpolate(x3, size=c3.shape[-2:], mode='bilinear', align_corners=False)
++            x4 = F.interpolate(x4, size=c4.shape[-2:], mode='bilinear', align_corners=False)
+             c1, c2, c3, c4 = c1 + x1, c2 + x2, c3 + x3, c4 + x4
+ 
+         f1 = self.norm1(c1)

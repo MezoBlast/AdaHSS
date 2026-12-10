@@ -1,0 +1,15 @@
+numpy==1.26.4
+Pillow
+scipy
+timm==0.9.12
+mmengine==0.9.0
+ninja
+ftfy
+regex
+prettytable
+einops
+h5py
+hdf5plugin
+ml_collections
+opencv-python-headless==4.11.0.86
+pysodmetrics==1.6.2

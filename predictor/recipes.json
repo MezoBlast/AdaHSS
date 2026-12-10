@@ -1,0 +1,42 @@
+{
+  "sam3_unet": {
+    "batch": 12,
+    "accumulation": 1,
+    "weights": "sam3.pt"
+  },
+  "birefnet": {
+    "batch": 8,
+    "accumulation": 1,
+    "weights": "swin_large_patch4_window12_384_22kto1k.pth"
+  },
+  "zoomnext": {
+    "batch": 4,
+    "accumulation": 1,
+    "weights": "pvt_v2_b2.pth"
+  },
+  "poolnet": {
+    "batch": 1,
+    "accumulation": 10,
+    "weights": "resnet50_caffe.pth"
+  },
+  "dssn": {
+    "batch": 16,
+    "accumulation": 1,
+    "weights": "mobilenet_v2-b0353104.pth"
+  },
+  "hsi_adapter": {
+    "batch": 2,
+    "accumulation": 1,
+    "weights": "dinov2_vitb14_pretrain.pth"
+  },
+  "hypersigma": {
+    "batch": 1,
+    "accumulation": 1,
+    "weights": "spat-vit-base-ultra-checkpoint-1599.pth"
+  },
+  "dstc": {
+    "batch": 8,
+    "accumulation": 1,
+    "weights": "resnet18-f37072fd.pth"
+  }
+}

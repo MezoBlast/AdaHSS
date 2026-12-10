@@ -1,0 +1,13 @@
+{
+  "dataset": "hypercod",
+  "data_root": "../datasets/HyperCOD",
+  "work_dir": "../runs/hypercod",
+  "pretrained_dir": "../weights/pretrained",
+  "sam3_weights": "../weights/sam3.pt",
+  "rgb_checkpoint": "../weights/hypercod/sam3_unet_rgb.pt",
+  "predictor_checkpoint": "../weights/hypercod/adahss_predictor.pt",
+  "policy_checkpoint": "../weights/hypercod/adahss_policy.pt",
+  "intensity_scale": 0.07025146484375,
+  "full_spectrum_precision": "bf16",
+  "full_spectrum_tf32": false
+}
